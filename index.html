@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>𝐋ᴇ𝐖ɪꜱ 𝐊ᴇɴɢ 𝐌ᴇɴ𝐔</title>
+<style>
+:root{--bg:#16130f;--panel:#221d16;--panel2:#2a2419;--ink:#efe4cf;--dim:#9a8f7e;--accent:#c9663d;--accent2:#7a9e5d;--line:#3a3227;--bad:#b34a3a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Courier New',ui-monospace,monospace;font-size:13px;line-height:1.5;padding:28px 32px;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
+header h1{font-size:22px;letter-spacing:4px;color:var(--accent);font-weight:bold}
+header .meta{color:var(--dim);font-size:11px;letter-spacing:1px}
+header .meta span{margin-left:18px}
+.toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:22px}
+.tool-card{background:var(--panel);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.tool-card label{color:var(--dim);font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.tool-card input{background:#0e0b08;border:1px solid var(--line);color:var(--ink);padding:8px 10px;font-family:inherit;font-size:12px}
+.tool-card button{background:var(--accent);border:none;color:#16130f;padding:8px;font-family:inherit;font-weight:bold;letter-spacing:1.5px;cursor:pointer;font-size:11px}
+.tool-card button:hover{opacity:.9}
+.tool-card .hint{color:var(--dim);font-size:10px;letter-spacing:.5px}
+.bots-list{display:flex;flex-direction:column;gap:10px}
+.bot{background:var(--panel);border:1px solid var(--line)}
+.bot .head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.bot .name{font-weight:bold;letter-spacing:1.5px;color:var(--ink)}
+.bot .name small{color:var(--dim);margin-left:8px;font-weight:normal;letter-spacing:0}
+.bot .badge{font-size:10px;padding:3px 10px;border:1px solid var(--line);letter-spacing:1.5px;text-transform:uppercase}
+.bot .badge.running{color:var(--accent2);border-color:var(--accent2)}
+.bot .badge.stopped{color:var(--bad);border-color:var(--bad)}
+.bot .body{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.bot .info{color:var(--dim);font-size:11px;letter-spacing:.5px}
+.bot .info b{color:var(--ink)}
+.bot .actions{display:flex;gap:8px}
+.bot .actions button{background:transparent;border:1px solid var(--line);color:var(--ink);padding:7px 16px;font-family:inherit;cursor:pointer;letter-spacing:1.5px;font-size:11px}
+.bot .actions button:hover{border-color:var(--accent);color:var(--accent)}
+.bot .actions button.stop:hover{border-color:var(--bad);color:var(--bad)}
+.bot .actions button.del:hover{border-color:var(--bad);color:var(--bad)}
+.empty{text-align:center;color:var(--dim);padding:44px;border:1px dashed var(--line);letter-spacing:1px}
+.logs-panel{background:#0e0b08;border:1px solid var(--line);margin-top:20px;padding:12px 16px;max-height:280px;overflow-y:auto;font-size:11px;color:var(--dim);line-height:1.6}
+.logs-panel .l{white-space:pre-wrap}
+.logs-panel .l .ts{color:#6e6553;margin-right:8px}
+.logs-panel .l.ok{color:var(--accent2)}
+.logs-panel .l.err{color:var(--bad)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--panel);border:1px solid var(--accent);color:var(--ink);padding:12px 20px;font-size:12px;letter-spacing:1px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+.toast.err{border-color:var(--bad);color:var(--bad)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>𝐋ᴇ𝐖ɪꜱ 𝐊ᴇɴɢ 𝐌ᴇɴ𝐔</h1>
+  <div class="meta">
+    <span id="stat">loading…</span>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="tool-card">
+    <label>Owner ID</label>
+    <input id="owner-input" placeholder="discord user id (numeric)" value="{{ owner_id or '' }}">
+    <button onclick="setOwner()">SET OWNER</button>
+    <span class="hint">env · LEWIS_OWNER_ID</span>
+  </div>
+
+  <div class="tool-card">
+    <label>Bot Token</label>
+    <input id="token-input" placeholder="MTUz...">
+    <button onclick="addToken()">+ ADD TOKEN</button>
+    <span class="hint">env · LEWIS_BOT_TOKEN</span>
+  </div>
+
+  <div class="tool-card">
+    <label>Bot Name</label>
+    <input id="name-input" placeholder="lewis-01">
+    <button onclick="refreshBots()">REFRESH</button>
+    <span class="hint">env · LEWIS_BOT_NAME</span>
+  </div>
+</div>
+
+<div class="bots-list" id="bots">
+{% if bots %}
+  {% for b in bots %}
+  <div class="bot">
+    <div class="head">
+      <div class="name">{{ b.name }}<small>{{ b.masked }}</small></div>
+      <div class="badge {{ 'running' if b.running else 'stopped' }}">{{ 'running' if b.running else 'stopped' }}</div>
+    </div>
+    <div class="body">
+      <div class="info">ID · <b>{{ b.id }}</b> · user · <b>{{ b.username }}</b></div>
+      <div class="actions">
+        {% if not b.running %}
+        <button onclick="startBot('{{ b.id }}')">START</button>
+        {% else %}
+        <button class="stop" onclick="stopBot('{{ b.id }}')">STOP</button>
+        {% endif %}
+        <button class="del" onclick="removeBot('{{ b.id }}')">REMOVE</button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="empty">no bots yet · add a token above</div>
+{% endif %}
+</div>
+
+<div class="logs-panel" id="logs">
+<div class="l">[system] ready · waiting for events</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function toast(msg, err){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => t.className = 'toast', 2400);
+}
+
+async function post(url, body){
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body || {})
+  });
+  return r.json();
+}
+
+async function setOwner(){
+  const v = document.getElementById('owner-input').value.trim();
+  if(!v){ toast('owner id empty', true); return; }
+  const r = await post('/api/set_owner', {owner_id: v});
+  toast(r.ok ? 'owner id saved' : (r.msg || 'failed'), !r.ok);
+}
+
+async function addToken(){
+  const tok = document.getElementById('token-input').value.trim();
+  const name = document.getElementById('name-input').value.trim() || 'lewis';
+  if(!tok){ toast('token empty', true); return; }
+  toast('validating...');
+  const r = await post('/api/add_token', {token: tok, name: name});
+  toast(r.ok ? ('added · ' + r.username) : (r.msg || 'invalid'), !r.ok);
+  if(r.ok){
+    document.getElementById('token-input').value = '';
+    setTimeout(refreshBots, 400);
+  }
+}
+
+async function startBot(id){
+  toast('starting...');
+  const r = await post('/api/start', {id: id});
+  toast(r.ok ? 'started' : (r.msg || 'failed'), !r.ok);
+  setTimeout(refreshBots, 600);
+}
+
+async function stopBot(id){
+  const r = await post('/api/stop', {id: id});
+  toast(r.ok ? 'stopped' : (r.msg || 'failed'), !r.ok);
+  setTimeout(refreshBots, 500);
+}
+
+async function removeBot(id){
+  if(!confirm('remove this bot?')) return;
+  const r = await post('/api/remove_token', {id: id});
+  toast(r.ok ? 'removed' : 'failed', !r.ok);
+  setTimeout(refreshBots, 400);
+}
+
+function refreshBots(){ location.reload(); }
+
+async function pollLogs(){
+  try{
+    const r = await fetch('/api/logs');
+    const data = await r.json();
+    const panel = document.getElementById('logs');
+    let lines = [];
+    for(const bid in data){
+      for(const e of data[bid]){
+        const m = e.m || '';
+        const cls = (m.includes('[!]') || m.includes('[X]') || m.includes('Error') || m.includes('Traceback')) ? 'err'
+                  : (m.includes('[+]') || m.includes('[OK]') || m.includes('connected')) ? 'ok' : '';
+        lines.push('<div class="l ' + cls + '"><span class="ts">' + e.t + '</span>' + bid.slice(-4) + ' · ' + m + '</div>');
+      }
+    }
+    if(lines.length){
+      panel.innerHTML = lines.slice(-140).join('');
+      panel.scrollTop = panel.scrollHeight;
+    }
+  }catch(e){}
+}
+
+async function pollStat(){
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    document.getElementById('stat').textContent = d.running + ' running · ' + d.total + ' total';
+  }catch(e){}
+}
+
+setInterval(pollLogs, 3000);
+setInterval(pollStat, 5000);
+pollLogs();
+pollStat();
+</script>
+
+</body>
+</html>
